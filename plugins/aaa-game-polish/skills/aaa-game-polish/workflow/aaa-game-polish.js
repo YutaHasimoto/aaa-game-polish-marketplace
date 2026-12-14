@@ -157,8 +157,10 @@ AREAS IN THIS RUN: ${RUN_KEYS.join(', ')}. Any other owner is not running now: i
 // Question and answer files carry the round they were asked in, so a key asked again after an
 // earlier answer gets a fresh pair (the old answer is never mistaken for the new one).
 const RUN_KEYS = A.areas.filter(a => !(A.passed || []).includes(a.key) && !a.onHold).map(a => a.key)
-const qfile = (area, key, round) => `${S}/questions/${area.key}--${key}--r${round}.md`
-const afile = (area, key, round) => `${S}/answers/${area.key}--${key}--r${round}.md`
+// Blocking keys come from critic output: only a safe slug reaches a file path. Must match file_key() in aaa.py.
+const fileKey = k => String(k).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'key'
+const qfile = (area, key, round) => `${S}/questions/${fileKey(area.key)}--${fileKey(key)}--r${round}.md`
+const afile = (area, key, round) => `${S}/answers/${fileKey(area.key)}--${fileKey(key)}--r${round}.md`
 const vfile = (area, round, kind) => `${S}/verdicts/${area.key}/r${round}-${kind}.json`
 const evid = (area, round, kind) => `${S}/evidence/${area.key}/r${round}/${kind}`
 

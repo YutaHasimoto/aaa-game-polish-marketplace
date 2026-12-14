@@ -25,6 +25,11 @@ import sys
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW = os.path.join(SKILL_DIR, 'workflow', 'aaa-game-polish.js')
+def file_key(k):
+    """A blocking key as it appears in question/answer file names. Must match fileKey() in the workflow."""
+    return re.sub(r'[^a-z0-9-]+', '-', str(k).lower()).strip('-')[:80] or 'key'
+
+
 PROFILE_CANDIDATES = ['.aaa-polish/profile.json', 'Docs/AAA-Polish/profile.json', 'aaa-polish/profile.json']
 DEFAULTS = {
     'maxRounds': 6, 'cap': 4, 'shedCap': 3, 'shedLoad5': 150, 'monitor': True,
@@ -497,16 +502,18 @@ def area_state(S, key, wt):
     head = git(['rev-parse', 'HEAD'], wt, check=False).stdout.strip() if os.path.isdir(wt) else ''
     dirty = bool(git(['status', '--porcelain'], wt, check=False).stdout.strip()) if os.path.isdir(wt) else False
     reviewed = (last_c[2].get('commitReviewed') or '') if last_c else ''
+    if not re.fullmatch(r'[0-9a-f]{7,40}', reviewed):
+        reviewed = ''  # only a commit hash may reach git
     unjudged = bool(last_c and head and reviewed and not head.startswith(reviewed[:7]) and not reviewed.startswith(head[:7]))
     if last_c and unjudged:
         # Commits after the reviewed one that only merge the integration branch are not new work.
-        log = git(['log', '--format=%P', reviewed + '..' + head], wt, check=False).stdout.split('\n')
+        log = git(['log', '--format=%P', '--end-of-options', reviewed + '..' + head], wt, check=False).stdout.split('\n')
         unjudged = any(len(l.split()) < 2 for l in log if l.strip())
     blocking = keys_of(last_c[2]) if last_c else []
     held, answered, last_answer = {}, {}, {}
     for k in blocking:
         qs = []
-        for p in glob.glob(os.path.join(S, 'questions', '%s--%s--r*.md' % (key, k))):
+        for p in glob.glob(os.path.join(S, 'questions', '%s--%s--r*.md' % (key, file_key(k)))):
             m = re.search(r'--r(\d+)\.md$', p)
             if m:
                 qs.append((int(m.group(1)), p))
@@ -738,12 +745,12 @@ def cmd_answer(a):
     if not text:
         die('give --text or --file')
     qs = []
-    for p in glob.glob(os.path.join(S, 'questions', '%s--%s--r*.md' % (a.area, a.key))):
+    for p in glob.glob(os.path.join(S, 'questions', '%s--%s--r*.md' % (a.area, file_key(a.key)))):
         m = re.search(r'--r(\d+)\.md$', p)
         if m:
             qs.append((int(m.group(1)), p))
     if a.round is not None:
-        name = '%s--%s--r%d.md' % (a.area, a.key, a.round)
+        name = '%s--%s--r%d.md' % (a.area, file_key(a.key), a.round)
     elif qs:
         name = os.path.basename(sorted(qs)[-1][1])
     else:
