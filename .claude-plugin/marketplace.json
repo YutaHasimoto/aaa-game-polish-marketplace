@@ -1,0 +1,14 @@
+{
+  "name": "aaa-game-polish-marketplace",
+  "description": "Marketplace for the aaa-game-polish plugin: AAA quality polish loop for games and apps.",
+  "owner": {
+    "name": "YutaHashimoto"
+  },
+  "plugins": [
+    {
+      "name": "aaa-game-polish",
+      "source": "./plugins/aaa-game-polish",
+      "description": "AAA polish loop: per-area implementers, independent harsh critics, ratchet merges and an integrated critic."
+    }
+  ]
+}
